@@ -1,52 +1,25 @@
-TARGET      := war_robots_gba
-BUILD       := build
-SOURCES     := source
-INCLUDES    := include
+name: Build GBA ROM
 
-ARCH        := -mthumb -mthumb-interwork
-CFLAGS      := -g -Wall -O2 -mcpu=arm7tdmi -mtune=arm7tdmi $(ARCH)
-CXXFLAGS    := $(CFLAGS) -fno-rtti -fno-exceptions
-ASFLAGS     := -g $(ARCH)
-LDFLAGS     := -g $(ARCH) -Wl,-Map,$(notdir $*.map)
-LIBS        := -ltonc
-LIBDIRS     := $(DEVKITPRO)/libtonc
+on:
+  push:
+  workflow_dispatch:
 
-ifneq ($(BUILD),$(notdir $(CURDIR)))
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitarm:latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-export OUTPUT   := $(CURDIR)/$(TARGET)
-export TOPDIR   := $(CURDIR)
-export VPATH    := $(foreach dir,$(SOURCES),$(CURDIR)/$(dir))
-export DEPSDIR  := $(CURDIR)/$(BUILD)
+      - name: Fix Makefile Tabs & Compile GBA ROM
+        run: |
+          sed -i 's/^  ;/\t/g; s/^;/\t/g' Makefile || true
+          make
 
-CFILES      := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
-export OFILES   := $(CFILES:.c=.o)
-export INCLUDE  := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
-                   $(foreach dir,$(LIBDIRS),-I$(dir)/include) \
-				                      -I$(CURDIR)/$(BUILD)
-									  export LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
-
-									  .PHONY: $(BUILD) clean all
-
-									  all: $(BUILD)
-
-									  $(BUILD):
-									  	@[ -d $@ ] || mkdir -p $@
-											@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
-
-											clean:
-												@echo clean ...
-													@rm -fr $(BUILD) $(TARGET).gba $(TARGET).elf
-
-													else
-
-													include $(DEVKITARM)/gba_rules
-
-													DEPENDS := $(OFILES:.o=.d)
-
-													$(OUTPUT).gba : $(OUTPUT).elf
-													$(OUTPUT).elf : $(OFILES)
-
-													-include $(DEPENDS)
-
-													endif
-													
+      - name: Upload GBA ROM
+        uses: actions/upload-artifact@v4
+        with:
+          name: war_robots_gba
+          path: war_robots_gba.gba
