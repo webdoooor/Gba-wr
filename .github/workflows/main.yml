@@ -14,7 +14,13 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Compile GBA ROM
-        run: make
+        run: |
+          export DEVKITPRO=/opt/devkitpro
+          export DEVKITARM=/opt/devkitpro/devkitARM
+          export PATH="$DEVKITARM/bin:$DEVKITPRO/tools/bin:$PATH"
+          arm-none-eabi-gcc -Wall -O2 -mcpu=arm7tdmi -mtune=arm7tdmi -mthumb -mthumb-interwork -Iinclude -I$DEVKITPRO/libtonc/include -specs=gba.specs -L$DEVKITPRO/libtonc/lib source/main.c -ltonc -o war_robots_gba.elf
+          arm-none-eabi-objcopy -O binary war_robots_gba.elf war_robots_gba.gba
+          gbafix war_robots_gba.gba
 
       - name: Upload GBA ROM
         uses: actions/upload-artifact@v4
