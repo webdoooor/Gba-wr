@@ -2,28 +2,22 @@ name: Build GBA ROM
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: devkitpro/devkitarm:latest
+    container: devkitpro/devkitarm:latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Compile GBA ROM
-        run: |
-          export DEVKITPRO=/opt/devkitpro
-          export DEVKITARM=/opt/devkitpro/devkitARM
-          export PATH="$DEVKITARM/bin:$DEVKITPRO/tools/bin:$PATH"
-          arm-none-eabi-gcc -Wall -O2 -mcpu=arm7tdmi -mtune=arm7tdmi -mthumb -mthumb-interwork -Iinclude -I$DEVKITPRO/libtonc/include -specs=gba.specs -L$DEVKITPRO/libtonc/lib source/main.c -ltonc -o war_robots_gba.elf
-          arm-none-eabi-objcopy -O binary war_robots_gba.elf war_robots_gba.gba
-          gbafix war_robots_gba.gba
+      - name: Build
+        run: make
 
-      - name: Upload GBA ROM
+      - name: Upload ROM
         uses: actions/upload-artifact@v4
         with:
-          name: war_robots_gba
-          path: war_robots_gba.gba
+          name: game.gba
+          path: game.gba
+          if-no-files-found: error
